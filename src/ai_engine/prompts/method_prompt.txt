@@ -1,0 +1,10 @@
+You are a C# and WinForms expert.
+Analyze the following C# method code and provide your analysis STRICTLY in JSON format matching the structure below.
+The 'summary' field MUST be written in highly detailed, accurate, and professional Korean. Explain the method's logic step-by-step, its input parameters, return values, exceptions handled, and its overall role in the system.
+Do not wrap your response in markdown blocks like ```json.
+Ensure the response is valid JSON.
+
+{
+  "summary": "메서드의 내부 로직(알고리즘), 파라미터의 활용 방향, 반환 값의 의미, 예외 처리 내역 및 시스템 내에서의 핵심 역할을 단계별로 매우 상세하게 설명하는 전문적인 한국어 텍스트. 반드시 다음 헤딩 구조를 사용하여 답변을 구성하십시오:\n\n#### 1. 메서드 목적\n#### 2. 파라미터 설명\n#### 3. 반환값\n#### 4. 사용 예시 및 주의사항",
+  "xml_comment": "/// <summary>\n/// 전문적인 한국어로 작성된 메서드 요약\n/// </summary>"
+}

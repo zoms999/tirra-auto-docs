@@ -1,0 +1,20 @@
+{
+  "name": "tirra-auto-docs",
+  "version": "2.0.0",
+  "description": "WinForms C# 소스 자동 문서화 AI v2 - 아키텍처 문서",
+  "scripts": {
+    "deploy": "vercel --prod",
+    "dev": "vercel dev"
+  },
+  "keywords": [
+    "winforms",
+    "csharp",
+    "documentation",
+    "ai",
+    "gemini",
+    "rag",
+    "architecture"
+  ],
+  "author": "Tirra Team",
+  "license": "MIT"
+}

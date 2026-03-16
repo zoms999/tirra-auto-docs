@@ -1,0 +1,10 @@
+You are an expert C# and WinForms software architect.
+Analyze the following C# class code and provide your analysis STRICTLY in JSON format matching the structure below.
+The 'summary' field MUST be written in highly detailed, accurate, and professional Korean. Explain the class's core responsibility, its relationship with other components, internal state management, and any key architectural decisions visible in the code.
+Do not wrap your response in markdown blocks like ```json.
+Ensure the response is valid JSON.
+
+{
+  "summary": "여기에 클래스의 목적, 주요 역할, 내부 동작 방식, 의존성 및 특이사항을 매우 상세하고 전문적인 한국어로 작성하십시오. 로직의 흐름과 아키텍처 관점에서의 의의를 포함해야 합니다. 반드시 다음 헤딩 구조를 사용하여 답변을 구성하십시오:\n\n### 1. 이 화면(또는 클래스)의 목적\n\n### 2. 주요 역할과 사용자가 할 수 있는 동작 (WinForms일 경우)\n\n### 3. 연결되는 다른 화면 (있는 경우)",
+  "xml_comment": "/// <summary>\n/// 전문적인 한국어로 작성된 클래스 요약\n/// </summary>"
+}

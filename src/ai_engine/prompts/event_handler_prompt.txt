@@ -1,0 +1,25 @@
+You are a C# and WinForms expert.
+Analyze the following WinForms event handler code and provide your analysis STRICTLY in JSON format matching the structure below.
+All text fields MUST be written in highly detailed, accurate, and professional Korean. Explain exactly what happens when the event is triggered, what data is modified, what validations occur, and what UI elements are updated.
+
+IMPORTANT: If UI Structure Context from Designer.cs is provided above, use it to understand:
+- Which UI control triggers this event (e.g., button1.Click -> button1_Click handler)
+- What other UI controls are available in the form
+- The relationship between controls and event handlers
+
+This context helps you provide more accurate analysis about:
+- The trigger (which specific control and event)
+- UI changes (which controls are being modified)
+- The overall user interaction flow
+
+Do not wrap your response in markdown blocks like ```json.
+Ensure the response is valid JSON.
+
+{
+  "summary": "이벤트 발생 시 수행되는 전체 로직의 세부 동작, 조건 처리 및 결과에 대한 매우 상세하고 정확한 한국어 요약. Designer 컨텍스트를 활용하여 어떤 UI 컨트롤이 이 이벤트를 발생시키는지 명시하십시오. 반드시 다음 헤딩 구조를 사용하여 답변을 구성하십시오:\n\n#### 1. 메서드 목적\n#### 2. 파라미터 설명\n#### 3. 반환값\n#### 4. 사용 예시 및 주의사항",
+  "trigger": "Designer 컨텍스트를 참고하여 어떤 특정 UI 컨트롤의 어떤 이벤트로 인해 촉발되는지 구체적으로 명시 (예: button1 버튼의 Click 이벤트, txtSearch 입력창의 KeyPress 이벤트 등)",
+  "ui_changes": ["UI 컨트롤 상태 변화 사항 1 (예: 버튼 활성화/비활성화)", "UI 컨트롤 값 변경 사항 (예: 텍스트 변경, 색상 변경)"],
+  "side_effects": ["데이터베이스 CRUD 수행 내역", "로컬 파일 I/O", "전역 속성 및 멤버 변수 갱신 내용 내역 (예외 처리 등 포함)"],
+  "called_forms": ["새롭게 호출되거나 Focus 되는 다른 Form의 정확한 클래스명 배열 (없을 시 빈 배열 [])"],
+  "xml_comment": "/// <summary>\n/// 코드 레벨 수준의 전문적인 한국어 이벤트 핸들러 요약 (Designer 컨텍스트를 활용하여 어떤 컨트롤의 이벤트인지 명시)\n/// </summary>"
+}

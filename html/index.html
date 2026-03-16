@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 1 MVP v2 — WinForms 문서화 AI + RAG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --bg: #08090c;
+  --bg2: #0f1115;
+  --bg3: #16181e;
+  --bg4: #1e2028;
+  --border: #2a2d37;
+  --border2: #353843;
+  --accent: #00d4aa;
+  --accent2: #0096ff;
+  --accent3: #ff6b35;
+  --accent4: #a855f7;
+  --accent5: #fbbf24;
+  --text: #f0f2f8;
+  --muted: #6b7280;
+  --muted2: #9ca3af;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 48px 24px 80px; }
+
+/* ── HEADER ── */
+.hero {
+  margin-bottom: 56px;
+  animation: fadeUp 0.6s ease both;
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,212,170,0.08);
+  border: 1px solid rgba(0,212,170,0.2);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.hero-eyebrow .blink {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  animation: blink 1.5s infinite;
+}
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin-bottom: 16px;
+}
+.hero h1 .hl { color: var(--accent); }
+.hero p {
+  font-size: 14px;
+  color: var(--muted2);
+  line-height: 1.7;
+  max-width: 620px;
+}
+
+/* ── TIMELINE ── */
+.timeline-header {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  margin-top: 48px;
+}
+
+.timeline {
+  display: flex;
+  gap: 0;
+  margin-bottom: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.tday {
+  flex: 1;
+  padding: 16px 14px;
+  border-right: 1px solid var(--border);
+  transition: background 0.2s;
+  cursor: default;
+}
+.tday:last-child { border-right: none; }
+.tday:hover { background: var(--bg3); }
+.tday-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.tday-title {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.tday-tasks { display: flex; flex-direction: column; gap: 3px; }
+.tday-task {
+  font-size: 10px;
+  color: var(--muted2);
+  padding-left: 10px;
+  position: relative;
+  line-height: 1.5;
+}
+.tday-task::before { content: '·'; position: absolute; left: 2px; }
+
+.tday.wk1 .tday-title { color: var(--accent); }
+.tday.wk1 .tday-task::before { color: var(--accent); }
+.tday.wk2 .tday-title { color: var(--accent2); }
+.tday.wk2 .tday-task::before { color: var(--accent2); }
+.tday.wk3 .tday-title { color: var(--accent3); }
+.tday.wk3 .tday-task::before { color: var(--accent3); }
+
+/* ── SECTION TITLE ── */
+.sec-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  margin-top: 48px;
+}
+.sec-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.sec-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.sec-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+/* ── MODULE CARDS ── */
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.mod {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.mod:hover { transform: translateY(-2px); }
+
+.mod-head {
+  padding: 14px 16px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.mod-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.mod-info { flex: 1; }
+.mod-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.mod-file {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.mod-body { padding: 12px 16px; }
+.mod-body ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.mod-body li {
+  font-size: 12px;
+  color: var(--muted2);
+  padding-left: 14px;
+  position: relative;
+  line-height: 1.5;
+}
+.mod-body li::before { content: '→'; position: absolute; left: 0; font-size: 10px; top: 1px; }
+.mod-body li strong { color: var(--text); font-weight: 500; }
+
+.mod-foot {
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+/* Color themes */
+.mod.c-teal { border-color: rgba(0,212,170,0.2); }
+.mod.c-teal:hover { border-color: rgba(0,212,170,0.5); }
+.mod.c-teal .mod-icon { background: rgba(0,212,170,0.1); }
+.mod.c-teal .mod-name { color: var(--accent); }
+.mod.c-teal .mod-body li::before { color: var(--accent); }
+.mod.c-teal .tag { color: var(--accent); border-color: rgba(0,212,170,0.25); background: rgba(0,212,170,0.05); }
+
+.mod.c-blue { border-color: rgba(0,150,255,0.2); }
+.mod.c-blue:hover { border-color: rgba(0,150,255,0.5); }
+.mod.c-blue .mod-icon { background: rgba(0,150,255,0.1); }
+.mod.c-blue .mod-name { color: var(--accent2); }
+.mod.c-blue .mod-body li::before { color: var(--accent2); }
+.mod.c-blue .tag { color: var(--accent2); border-color: rgba(0,150,255,0.25); background: rgba(0,150,255,0.05); }
+
+.mod.c-orange { border-color: rgba(255,107,53,0.2); }
+.mod.c-orange:hover { border-color: rgba(255,107,53,0.5); }
+.mod.c-orange .mod-icon { background: rgba(255,107,53,0.1); }
+.mod.c-orange .mod-name { color: var(--accent3); }
+.mod.c-orange .mod-body li::before { color: var(--accent3); }
+.mod.c-orange .tag { color: var(--accent3); border-color: rgba(255,107,53,0.25); background: rgba(255,107,53,0.05); }
+
+.mod.c-purple { border-color: rgba(168,85,247,0.2); }
+.mod.c-purple:hover { border-color: rgba(168,85,247,0.5); }
+.mod.c-purple .mod-icon { background: rgba(168,85,247,0.1); }
+.mod.c-purple .mod-name { color: var(--accent4); }
+.mod.c-purple .mod-body li::before { color: var(--accent4); }
+.mod.c-purple .tag { color: var(--accent4); border-color: rgba(168,85,247,0.25); background: rgba(168,85,247,0.05); }
+
+.mod.c-yellow { border-color: rgba(251,191,36,0.2); }
+.mod.c-yellow:hover { border-color: rgba(251,191,36,0.5); }
+.mod.c-yellow .mod-icon { background: rgba(251,191,36,0.1); }
+.mod.c-yellow .mod-name { color: var(--accent5); }
+.mod.c-yellow .mod-body li::before { color: var(--accent5); }
+.mod.c-yellow .tag { color: var(--accent5); border-color: rgba(251,191,36,0.25); background: rgba(251,191,36,0.05); }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 14px 0;
+}
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-bar .dots { display: flex; gap: 5px; }
+.code-bar .dots span { width: 10px; height: 10px; border-radius: 50%; }
+.code-bar .dots .r { background: #ff5f57; }
+.code-bar .dots .y { background: #febc2e; }
+.code-bar .dots .g { background: #28c840; }
+.code-bar .fname {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted2);
+  margin-left: 4px;
+}
+.code-block pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.7;
+  padding: 16px;
+  overflow-x: auto;
+  color: #abb2bf;
+}
+.kw { color: #c678dd; }
+.fn { color: #61afef; }
+.str { color: #98c379; }
+.cm { color: #5c6370; font-style: italic; }
+.cl { color: #e5c07b; }
+.var { color: #e06c75; }
+.num { color: #d19a66; }
+
+/* ── OUTPUT PREVIEW ── */
+.output-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 4px;
+}
+@media (max-width: 640px) { .output-grid { grid-template-columns: 1fr; } }
+
+.out-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.out-card-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.out-card-body {
+  padding: 12px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted2);
+}
+.md-h1 { color: var(--accent2); font-size: 13px; font-weight: 700; }
+.md-h2 { color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 6px; }
+.md-h3 { color: var(--accent5); font-size: 11px; font-weight: 600; }
+.md-table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 4px; }
+.md-table th { color: var(--muted2); border-bottom: 1px solid var(--border2); padding: 3px 6px; text-align: left; }
+.md-table td { padding: 3px 6px; border-bottom: 1px solid var(--border); color: var(--muted2); }
+.md-table tr:last-child td { border-bottom: none; }
+.md-badge { display: inline-block; background: rgba(0,212,170,0.1); color: var(--accent); border-radius: 3px; padding: 0 5px; font-size: 10px; }
+
+/* ── DELIVERABLES ── */
+.deliverables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+.dlv {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.dlv-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.dlv-info {}
+.dlv-name { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.dlv-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ── CURSOR TIPS ── */
+.cursor-tips {
+  background: linear-gradient(135deg, rgba(0,212,170,0.05), rgba(0,150,255,0.05));
+  border: 1px solid rgba(0,212,170,0.2);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 48px;
+}
+.cursor-tips h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.tip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.tip-step {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.tip-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.tip-desc {
+  font-size: 11px;
+  color: var(--muted2);
+  line-height: 1.5;
+}
+.tip-cmd {
+  display: inline-block;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent2);
+  margin-top: 4px;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.sec-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 8px 0;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <span class="blink"></span>
+      Phase 1 MVP v2 &nbsp;·&nbsp; 임베딩 + RAG 추가
+    </div>
+    <h1>WinForms C# 소스<br><span class="hl">자동 문서화 AI v2</span> 개발</h1>
+    <p>Python + Gemini API + tree-sitter-c-sharp + pgvector 조합으로 사내 Git의 WinForms 소스를 자동 분석하여 Markdown 문서, HTML 사이트, XML 주석, RAG Q&A API까지 한 번에 생성하는 업그레이드 MVP</p>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline-header">📅 1주 개발 타임라인</div>
+  <div class="timeline">
+    <div class="tday wk1">
+      <div class="tday-label">Week 1 · Day 1–2</div>
+      <div class="tday-title">환경 세팅</div>
+      <div class="tday-tasks">
+        <div class="tday-task">.cursorrules 작성</div>
+        <div class="tday-task">프로젝트 구조 생성</div>
+        <div class="tday-task">의존성 설치</div>
+      </div>
+    </div>
+    <div class="tday wk1">
+      <div class="tday-label">Week 1 · Day 3–4</div>
+      <div class="tday-title">Git 연동</div>
+      <div class="tday-tasks">
+        <div class="tday-task">GitIngestion 클래스</div>
+        <div class="tday-task">사내 Git HTTP/SSH</div>
+        <div class="tday-task">diff 기반 수집</div>
+      </div>
+    </div>
+    <div class="tday wk1">
+      <div class="tday-label">Week 1 · Day 5</div>
+      <div class="tday-title">C# 파서 기초</div>
+      <div class="tday-tasks">
+        <div class="tday-task">tree-sitter 설치</div>
+        <div class="tday-task">클래스/메서드 추출</div>
+        <div class="tday-task">CodeChunk 정의</div>
+      </div>
+    </div>
+    <div class="tday wk2">
+      <div class="tday-label">Week 2 · Day 6–7</div>
+      <div class="tday-title">WinForms 파서</div>
+      <div class="tday-tasks">
+        <div class="tday-task">Form 상속 감지</div>
+        <div class="tday-task">이벤트 핸들러 감지</div>
+        <div class="tday-task">ShowDialog() 추적</div>
+      </div>
+    </div>
+    <div class="tday wk2">
+      <div class="tday-label">Week 2 · Day 8–9</div>
+      <div class="tday-title">AI 엔진 + 임베딩</div>
+      <div class="tday-tasks">
+        <div class="tday-task">Gemini API 연동</div>
+        <div class="tday-task">타입별 프롬프트</div>
+        <div class="tday-task">임베딩 생성</div>
+      </div>
+    </div>
+    <div class="tday wk2">
+      <div class="tday-label">Week 2 · Day 10</div>
+      <div class="tday-title">문서 생성기</div>
+      <div class="tday-tasks">
+        <div class="tday-task">Markdown 생성</div>
+        <div class="tday-task">Mermaid 다이어그램</div>
+        <div class="tday-task">XML 주석 삽입</div>
+      </div>
+    </div>
+    <div class="tday wk3">
+      <div class="tday-label">Week 3 · Day 11–12</div>
+      <div class="tday-title">파이프라인 통합</div>
+      <div class="tday-tasks">
+        <div class="tday-task">CLI 진입점</div>
+        <div class="tday-task">config.yaml</div>
+        <div class="tday-task">DI 구성</div>
+      </div>
+    </div>
+    <div class="tday wk3">
+      <div class="tday-label">Week 3 · Day 13–14</div>
+      <div class="tday-title">MkDocs 배포</div>
+      <div class="tday-tasks">
+        <div class="tday-task">HTML 사이트 빌드</div>
+        <div class="tday-task">사내 서버 배포</div>
+        <div class="tday-task">실전 테스트</div>
+      </div>
+    </div>
+    <div class="tday wk3">
+      <div class="tday-label">Week 3 · Day 15</div>
+      <div class="tday-title">마무리</div>
+      <div class="tday-tasks">
+        <div class="tday-task">버그 수정</div>
+        <div class="tday-task">문서화</div>
+        <div class="tday-task">팀 데모</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 1: Ingestion -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(0,212,170,0.12);color:var(--accent);">01</div>
+    <div class="sec-name" style="color:var(--accent);">Git Ingestion 모듈</div>
+    <div class="sec-sub">git_ingestion.py</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-teal">
+      <div class="mod-head">
+        <div class="mod-icon">🔌</div>
+        <div class="mod-info">
+          <div class="mod-name">GitIngestion</div>
+          <div class="mod-file">src/ingestion/git_ingestion.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>HTTP / SSH</strong> 사내 Git 서버 인증</li>
+          <li>레포 클론 및 최신 <strong>pull</strong> 자동화</li>
+          <li>마지막 분석 커밋 이후 <strong>diff 기반</strong> 변경 파일만 수집</li>
+          <li><strong>GitFileChange</strong> dataclass로 결과 반환</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">GitPython</span>
+        <span class="tag">dataclass</span>
+        <span class="tag">async</span>
+      </div>
+    </div>
+    <div class="mod c-teal">
+      <div class="mod-head">
+        <div class="mod-icon">🚫</div>
+        <div class="mod-info">
+          <div class="mod-name">FileFilter</div>
+          <div class="mod-file">src/ingestion/file_filter.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>*.Designer.cs</strong> 자동 제외 (자동생성 코드)</li>
+          <li><strong>bin/ obj/ .resx</strong> 빌드 산출물 제외</li>
+          <li>config.yaml 기반 <strong>커스텀 제외 패턴</strong></li>
+          <li>partial class 파일 쌍 자동 병합</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">pathlib</span>
+        <span class="tag">fnmatch</span>
+      </div>
+    </div>
+    <div class="mod c-teal">
+      <div class="mod-head">
+        <div class="mod-icon">💾</div>
+        <div class="mod-info">
+          <div class="mod-name">AnalysisState</div>
+          <div class="mod-file">src/ingestion/state.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>마지막 분석 커밋 SHA <strong>저장/조회</strong></li>
+          <li>증분 분석을 위한 <strong>체크포인트</strong></li>
+          <li>PostgreSQL에 상태 영속화</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">PostgreSQL</span>
+        <span class="tag">증분처리</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 2: Parser -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(0,150,255,0.12);color:var(--accent2);">02</div>
+    <div class="sec-name" style="color:var(--accent2);">C# Parser 모듈</div>
+    <div class="sec-sub">csharp_parser.py</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-blue">
+      <div class="mod-head">
+        <div class="mod-icon">🌳</div>
+        <div class="mod-info">
+          <div class="mod-name">CSharpParser</div>
+          <div class="mod-file">src/parser/csharp_parser.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>tree-sitter-c-sharp</strong> AST 파싱</li>
+          <li>클래스 / 메서드 / 프로퍼티 / 필드 추출</li>
+          <li>네임스페이스 / 상속관계 맵핑</li>
+          <li>기존 <strong>XML 주석 (///)</strong> 추출</li>
+          <li><strong>partial class</strong> 병합 처리</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">tree-sitter</span>
+        <span class="tag">AST</span>
+      </div>
+    </div>
+    <div class="mod c-blue">
+      <div class="mod-head">
+        <div class="mod-icon">🪟</div>
+        <div class="mod-info">
+          <div class="mod-name">WinFormsDetector</div>
+          <div class="mod-file">src/parser/winforms_detector.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>: Form</strong> 상속 클래스 자동 판별</li>
+          <li><strong>Button_Click / Form_Load</strong> 이벤트 패턴 감지</li>
+          <li><strong>(object sender, EventArgs e)</strong> 시그니처 인식</li>
+          <li><strong>ShowDialog() / Show()</strong> → Form 전환 관계 추출</li>
+          <li>called_forms 리스트 자동 구성</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">WinForms 전용</span>
+        <span class="tag">이벤트 감지</span>
+      </div>
+    </div>
+    <div class="mod c-blue">
+      <div class="mod-head">
+        <div class="mod-icon">📦</div>
+        <div class="mod-info">
+          <div class="mod-name">CodeChunk</div>
+          <div class="mod-file">src/parser/models.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>name, chunk_type <span style="color:var(--muted)">(class/method/event/form)</span></li>
+          <li>source_code, start_line, end_line</li>
+          <li>is_winforms_form <strong>bool</strong></li>
+          <li>is_event_handler <strong>bool</strong></li>
+          <li>called_forms <strong>list[str]</strong></li>
+          <li>existing_comment <strong>str | None</strong></li>
+          <li>code_hash <strong>str</strong> (캐시 키)</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">dataclass</span>
+        <span class="tag">hash 캐시</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 3: AI Engine (Dual Processing) -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(255,107,53,0.12);color:var(--accent3);">03</div>
+    <div class="sec-name" style="color:var(--accent3);">AI Engine 모듈 — 이중 처리</div>
+    <div class="sec-sub">gemini_client.py · embedding_client.py</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-orange">
+      <div class="mod-head">
+        <div class="mod-icon">🤖</div>
+        <div class="mod-info">
+          <div class="mod-name">GeminiClient (문서 생성)</div>
+          <div class="mod-file">src/ai_engine/gemini_client.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>chunk_type별 <strong>전용 프롬프트 자동 선택</strong></li>
+          <li>LangChain <strong>PromptTemplate</strong> 활용</li>
+          <li>JSON 형식으로 구조화된 응답 수신</li>
+          <li><strong>배치 처리</strong> (10개씩) — API 비용 절감</li>
+          <li>응답 실패 시 <strong>자동 재시도 (3회)</strong></li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">gemini-2.5-flash</span>
+        <span class="tag">LangChain</span>
+        <span class="tag">batch</span>
+      </div>
+    </div>
+    <div class="mod c-orange">
+      <div class="mod-head">
+        <div class="mod-icon">🧬</div>
+        <div class="mod-info">
+          <div class="mod-name">EmbeddingClient (신규)</div>
+          <div class="mod-file">src/ai_engine/embedding_client.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>gemini-embedding-001</strong> 모델 사용 (최신 권장)</li>
+          <li>CodeChunk → 768차원 벡터 변환</li>
+          <li>LangChain <strong>TextSplitter</strong> 통합</li>
+          <li>PostgreSQL + pgvector 저장</li>
+          <li>RAG 검색용 임베딩 생성</li>
+          <li>작업 유형: RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">gemini-embedding-001</span>
+        <span class="tag">pgvector</span>
+        <span class="tag">RAG</span>
+      </div>
+    </div>
+    <div class="mod c-orange">
+      <div class="mod-head">
+        <div class="mod-icon">📝</div>
+        <div class="mod-info">
+          <div class="mod-name">PromptTemplates</div>
+          <div class="mod-file">src/ai_engine/prompts/</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>class_prompt.txt</strong> — 클래스 목적, 책임, 의존성</li>
+          <li><strong>event_handler_prompt.txt</strong> — 트리거 조건, UI 변화, 사이드이펙트</li>
+          <li><strong>method_prompt.txt</strong> — 목적, 파라미터, 반환값, 예시</li>
+          <li>한국어 출력 명시</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">WinForms 특화</span>
+        <span class="tag">한국어</span>
+      </div>
+    </div>
+    <div class="mod c-orange">
+      <div class="mod-head">
+        <div class="mod-icon">⚡</div>
+        <div class="mod-info">
+          <div class="mod-name">AnalysisCache</div>
+          <div class="mod-file">src/ai_engine/cache.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>code_hash 기반 <strong>PostgreSQL 캐시</strong></li>
+          <li>동일 코드 재분석 <strong>완전 방지</strong></li>
+          <li>캐시 히트율 통계 제공</li>
+          <li>code_chunks 테이블에 통합 저장</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">PostgreSQL</span>
+        <span class="tag">hash 기반</span>
+        <span class="tag">비용절감</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt example -->
+  <div class="code-block">
+    <div class="code-bar">
+      <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="fname">src/ai_engine/prompts/event_prompt.txt — WinForms 이벤트 핸들러 전용 프롬프트</div>
+    </div>
+    <pre><span class="cm"># WinForms 이벤트 핸들러 전용 프롬프트</span>
+
+<span class="kw">당신은</span> C# WinForms 전문 문서화 AI입니다.
+아래 이벤트 핸들러 코드를 분석하여 <span class="str">JSON</span>으로만 응답하세요.
+
+<span class="cl">## 분석 대상</span>
+Form명: <span class="var">{form_name}</span>
+메서드명: <span class="var">{method_name}</span>
+코드:
+<span class="var">{source_code}</span>
+
+<span class="cl">## 출력 형식 (JSON만, 설명 없이)</span>
+{
+  <span class="str">"summary"</span>: <span class="str">"한 줄 요약 (한국어)"</span>,
+  <span class="str">"trigger"</span>: <span class="str">"어떤 UI 동작에서 실행되는지"</span>,
+  <span class="str">"ui_changes"</span>: [<span class="str">"UI에서 일어나는 변화 목록"</span>],
+  <span class="str">"side_effects"</span>: [<span class="str">"DB저장, 화면전환 등 사이드이펙트"</span>],
+  <span class="str">"called_forms"</span>: [<span class="str">"ShowDialog/Show로 호출하는 Form명"</span>],
+  <span class="str">"xml_comment"</span>: <span class="str">"/// &lt;summary&gt;\n/// ...\n/// &lt;/summary&gt;"</span>
+}</pre>
+  </div>
+
+  <!-- MODULE 4: Generator -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(168,85,247,0.12);color:var(--accent4);">04</div>
+    <div class="sec-name" style="color:var(--accent4);">Document Generator 모듈</div>
+    <div class="sec-sub">generators/</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-purple">
+      <div class="mod-head">
+        <div class="mod-icon">📄</div>
+        <div class="mod-info">
+          <div class="mod-name">MarkdownGenerator</div>
+          <div class="mod-file">src/generator/markdown_gen.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>클래스별 <strong>API 문서</strong> 자동 생성</li>
+          <li>메서드 목록 테이블 (이름/파라미터/설명)</li>
+          <li><strong>이벤트 핸들러 섹션</strong> 별도 분리</li>
+          <li>docs/{클래스명}.md 저장</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">Markdown</span>
+        <span class="tag">MkDocs 호환</span>
+      </div>
+    </div>
+    <div class="mod c-purple">
+      <div class="mod-head">
+        <div class="mod-icon">🗺️</div>
+        <div class="mod-info">
+          <div class="mod-name">MermaidGenerator</div>
+          <div class="mod-file">src/generator/mermaid_gen.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>classDiagram</strong>: Form 상속 &amp; 관계도</li>
+          <li><strong>flowchart TD</strong>: 화면 전환 흐름도</li>
+          <li>ShowDialog() 호출 경로 자동 시각화</li>
+          <li>Markdown에 자동 삽입</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">Mermaid</span>
+        <span class="tag">자동 다이어그램</span>
+      </div>
+    </div>
+    <div class="mod c-purple">
+      <div class="mod-head">
+        <div class="mod-icon">✍️</div>
+        <div class="mod-info">
+          <div class="mod-name">XmlCommentInjector</div>
+          <div class="mod-file">src/generator/xml_injector.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>원본 .cs 파일 <strong>백업 후 주석 삽입</strong></li>
+          <li>기존 주석 없는 <strong>public 메서드만</strong> 타겟</li>
+          <li><strong>/// &lt;summary&gt;</strong> 포맷 준수</li>
+          <li>삽입 전 <strong>dry-run 미리보기</strong> 지원</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">원본 수정</span>
+        <span class="tag">백업 자동화</span>
+        <span class="tag">dry-run</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Output Preview -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(251,191,36,0.12);color:var(--accent5);">05</div>
+    <div class="sec-name" style="color:var(--accent5);">출력 결과 미리보기</div>
+    <div class="sec-sub">docs/ 폴더</div>
+  </div>
+  <div class="output-grid">
+    <div class="out-card">
+      <div class="out-card-head" style="color:var(--accent2);">📄 FormMain.md</div>
+      <div class="out-card-body">
+        <div class="md-h1"># FormMain</div>
+        <div style="color:var(--muted);font-size:10px;margin:2px 0 6px;">메인 화면 · WinForms Form</div>
+        <div class="md-h2">## 개요</div>
+        <div style="font-size:10.5px;color:var(--muted2);margin:3px 0 8px;">애플리케이션의 메인 대시보드 화면으로 사용자 로그인 후 진입하는 첫 번째 화면입니다.</div>
+        <div class="md-h2">## 연결 화면</div>
+        <div style="font-size:10.5px;margin:3px 0;">
+          <span class="md-badge">FormDetail</span>&nbsp;
+          <span class="md-badge">FormSearch</span>&nbsp;
+          <span class="md-badge">FormSetting</span>
+        </div>
+        <div class="md-h2">## 이벤트 핸들러</div>
+        <table class="md-table">
+          <tr><th>핸들러명</th><th>트리거</th><th>동작</th></tr>
+          <tr><td>btnSearch_Click</td><td>검색 버튼</td><td>FormSearch 열기</td></tr>
+          <tr><td>btnDetail_Click</td><td>상세 버튼</td><td>FormDetail ShowDialog</td></tr>
+          <tr><td>Form_Load</td><td>화면 로드</td><td>초기 데이터 조회</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="out-card">
+      <div class="out-card-head" style="color:var(--accent4);">🗺️ form_flow.md (Mermaid)</div>
+      <div class="out-card-body">
+        <div class="md-h3">flowchart TD</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:2;margin-top:6px;">
+          <span style="color:#e06c75;">FormLogin</span> <span style="color:var(--muted);">--&gt;|로그인 성공|</span> <span style="color:#61afef;">FormMain</span><br>
+          <span style="color:#61afef;">FormMain</span> <span style="color:var(--muted);">--&gt;|검색 클릭|</span> <span style="color:#98c379;">FormSearch</span><br>
+          <span style="color:#61afef;">FormMain</span> <span style="color:var(--muted);">--&gt;|상세 클릭|</span> <span style="color:#e5c07b;">FormDetail</span><br>
+          <span style="color:#61afef;">FormMain</span> <span style="color:var(--muted);">--&gt;|설정 클릭|</span> <span style="color:#c678dd;">FormSetting</span><br>
+          <span style="color:#e5c07b;">FormDetail</span> <span style="color:var(--muted);">--&gt;|저장|</span> <span style="color:#61afef;">FormMain</span>
+        </div>
+        <div style="margin-top:10px;" class="md-h3">classDiagram</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:2;margin-top:6px;">
+          <span style="color:#e5c07b;">Form</span> <span style="color:var(--muted)">&lt;|--</span> <span style="color:#61afef;">FormMain</span><br>
+          <span style="color:#e5c07b;">Form</span> <span style="color:var(--muted)">&lt;|--</span> <span style="color:#98c379;">FormSearch</span><br>
+          <span style="color:#61afef;">FormMain</span> <span style="color:var(--muted);">--&gt;</span> <span style="color:#98c379;">FormSearch</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 5: Vector Store -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(0,212,170,0.12);color:var(--accent);">06</div>
+    <div class="sec-name" style="color:var(--accent);">Vector Store 모듈 (신규)</div>
+    <div class="sec-sub">vector_store/</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-teal">
+      <div class="mod-head">
+        <div class="mod-icon">🗄️</div>
+        <div class="mod-info">
+          <div class="mod-name">PgVectorStore</div>
+          <div class="mod-file">src/vector_store/pgvector_store.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>PostgreSQL + <strong>pgvector 확장</strong> 사용</li>
+          <li>768차원 벡터 저장 (vector 타입)</li>
+          <li><strong>코사인 유사도 검색</strong> (ivfflat 인덱스)</li>
+          <li>Top-K 검색 최적화</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">pgvector</span>
+        <span class="tag">PostgreSQL</span>
+      </div>
+    </div>
+    <div class="mod c-teal">
+      <div class="mod-head">
+        <div class="mod-icon">🔍</div>
+        <div class="mod-info">
+          <div class="mod-name">Retriever</div>
+          <div class="mod-file">src/vector_store/retriever.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li>자연어 질문 → 임베딩 변환</li>
+          <li>유사 코드 청크 <strong>Top 5 검색</strong></li>
+          <li>LangChain <strong>VectorStoreRetriever</strong> 통합</li>
+          <li>메타데이터 필터링 (파일명, 클래스명)</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">LangChain</span>
+        <span class="tag">검색</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 6: RAG API -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(168,85,247,0.12);color:var(--accent4);">07</div>
+    <div class="sec-name" style="color:var(--accent4);">RAG Q&A API (신규)</div>
+    <div class="sec-sub">api/rag_api.py</div>
+  </div>
+  <div class="modules">
+    <div class="mod c-purple">
+      <div class="mod-head">
+        <div class="mod-icon">💬</div>
+        <div class="mod-info">
+          <div class="mod-name">RagAPI</div>
+          <div class="mod-file">src/api/rag_api.py</div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <ul>
+          <li><strong>FastAPI</strong> 기반 REST API</li>
+          <li>POST /api/ask — 자연어 질문 처리</li>
+          <li>LangChain <strong>RAG Chain</strong> 구성</li>
+          <li>Retriever → Gemini → 한국어 답변</li>
+          <li>소스 코드 위치 반환 (파일명, 라인)</li>
+        </ul>
+      </div>
+      <div class="mod-foot">
+        <span class="tag">FastAPI</span>
+        <span class="tag">RAG</span>
+        <span class="tag">한국어</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-bar">
+      <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="fname">src/api/rag_api.py — RAG Q&A API 예시</div>
+    </div>
+    <pre><span class="kw">from</span> <span class="cl">fastapi</span> <span class="kw">import</span> FastAPI, HTTPException
+<span class="kw">from</span> <span class="cl">pydantic</span> <span class="kw">import</span> BaseModel
+<span class="kw">from</span> <span class="cl">src.vector_store.retriever</span> <span class="kw">import</span> Retriever
+<span class="kw">from</span> <span class="cl">src.ai_engine.gemini_client</span> <span class="kw">import</span> GeminiClient
+
+app = <span class="fn">FastAPI</span>()
+
+<span class="kw">class</span> <span class="cl">QuestionRequest</span>(BaseModel):
+    question: <span class="var">str</span>
+    repo_name: <span class="var">str</span> = <span class="str">"UB4R"</span>
+
+<span class="cm"># POST /api/ask</span>
+<span class="fn">@app.post</span>(<span class="str">"/api/ask"</span>)
+<span class="kw">async def</span> <span class="fn">ask_question</span>(req: QuestionRequest):
+    <span class="cm"># 1. 유사 코드 검색</span>
+    retriever = <span class="fn">Retriever</span>()
+    chunks = retriever.<span class="fn">search</span>(req.question, top_k=<span class="num">5</span>)
+    
+    <span class="cm"># 2. RAG 프롬프트 구성</span>
+    context = <span class="str">"\n\n"</span>.<span class="fn">join</span>([c.source_code <span class="kw">for</span> c <span class="kw">in</span> chunks])
+    prompt = <span class="str">f"질문: {req.question}\n\n관련 코드:\n{context}"</span>
+    
+    <span class="cm"># 3. Gemini 답변 생성</span>
+    gemini = <span class="fn">GeminiClient</span>()
+    answer = gemini.<span class="fn">generate_answer</span>(prompt)
+    
+    <span class="kw">return</span> {
+        <span class="str">"answer"</span>: answer,
+        <span class="str">"sources"</span>: [
+            {<span class="str">"file"</span>: c.file_path, <span class="str">"line"</span>: c.start_line}
+            <span class="kw">for</span> c <span class="kw">in</span> chunks
+        ]
+    }</pre>
+  </div>
+
+  <!-- MODULE 7: Pipeline -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(251,191,36,0.12);color:var(--accent5);">08</div>
+    <div class="sec-name" style="color:var(--accent5);">Pipeline &amp; CLI</div>
+    <div class="sec-sub">pipeline.py · main.py</div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-bar">
+      <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="fname">main.py — CLI 실행 예시</div>
+    </div>
+    <pre><span class="cm"># 전체 분석 (최초 실행)</span>
+<span class="fn">python</span> main.py \
+  --repo-url <span class="str">http://사내git서버/myproject.git</span> \
+  --output-dir <span class="str">./docs</span> \
+  --mode <span class="str">full</span>
+
+<span class="cm"># 증분 분석 (변경 파일만)</span>
+<span class="fn">python</span> main.py \
+  --repo-url <span class="str">http://사내git서버/myproject.git</span> \
+  --output-dir <span class="str">./docs</span> \
+  --mode <span class="str">incremental</span>
+
+<span class="cm"># XML 주석만 삽입 (dry-run 미리보기)</span>
+<span class="fn">python</span> main.py \
+  --repo-url <span class="str">http://사내git서버/myproject.git</span> \
+  --mode <span class="str">xml-only</span> \
+  --dry-run</pre>
+  </div>
+
+  <!-- Deliverables -->
+  <div class="sec-title">
+    <div class="sec-num" style="background:rgba(251,191,36,0.12);color:var(--accent5);">✓</div>
+    <div class="sec-name" style="color:var(--accent5);">MVP v2 완료 기준 (Definition of Done)</div>
+  </div>
+  <div class="deliverables">
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(0,212,170,0.1);">🔗</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent);">사내 Git 연결</div>
+        <div class="dlv-desc">HTTP/SSH 인증으로 사내 Git 서버에서 .cs 파일 자동 수집</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(0,150,255,0.1);">🌳</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent2);">WinForms 파싱</div>
+        <div class="dlv-desc">Form / 이벤트핸들러 / 메서드 자동 감지 및 청킹</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(255,107,53,0.1);">🤖</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent3);">AI 문서 생성</div>
+        <div class="dlv-desc">Gemini API로 타입별 한국어 문서 자동 생성 + 캐시</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(168,85,247,0.1);">🧬</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent4);">임베딩 생성 (신규)</div>
+        <div class="dlv-desc">gemini-embedding-001로 코드 벡터화 + pgvector 저장</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(0,212,170,0.1);">📄</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent);">Markdown 출력</div>
+        <div class="dlv-desc">클래스별 .md 파일 + Mermaid 흐름도 자동 생성</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(0,150,255,0.1);">🌐</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent2);">HTML 문서 사이트</div>
+        <div class="dlv-desc">MkDocs로 사내 서버에 문서 사이트 자동 배포</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(255,107,53,0.1);">✍️</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent3);">XML 주석 삽입</div>
+        <div class="dlv-desc">원본 .cs 파일에 /// &lt;summary&gt; 자동 삽입 (dry-run 지원)</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(168,85,247,0.1);">💬</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent4);">RAG Q&A API (신규)</div>
+        <div class="dlv-desc">자연어 질문으로 코드 검색 + Gemini 답변 생성</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(0,212,170,0.1);">⚡</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent);">증분 분석</div>
+        <div class="dlv-desc">변경된 파일만 재분석 + PostgreSQL 캐시</div>
+      </div>
+    </div>
+    <div class="dlv">
+      <div class="dlv-icon" style="background:rgba(251,191,36,0.1);">⌨️</div>
+      <div class="dlv-info">
+        <div class="dlv-name" style="color:var(--accent5);">CLI 인터페이스</div>
+        <div class="dlv-desc">full / incremental / xml-only / dry-run 모드 지원</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CURSOR TIPS -->
+  <div class="cursor-tips">
+    <h3>⌨️ Cursor 개발 팁 — 모듈별 추천 프롬프트</h3>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-step">STEP 01 · Git 연동</div>
+        <div class="tip-title">Ingestion 모듈</div>
+        <div class="tip-desc">Chat에서 <code style="font-family:JetBrains Mono;font-size:10px;background:var(--bg4);padding:1px 4px;border-radius:3px;">@codebase</code> 후 GitIngestion 클래스 요청. 사내 Git HTTP/SSH 인증 포함 명시</div>
+        <span class="tip-cmd">Ctrl+L → Chat</span>
+      </div>
+      <div class="tip">
+        <div class="tip-step">STEP 02 · 파서</div>
+        <div class="tip-title">WinForms 감지 로직</div>
+        <div class="tip-desc">tree-sitter-c-sharp 설치 후 WinFormsDetector 별도 클래스로 분리 요청. Form 상속, 이벤트 패턴 명시</div>
+        <span class="tip-cmd">Ctrl+L → Chat</span>
+      </div>
+      <div class="tip">
+        <div class="tip-step">STEP 03 · AI 엔진</div>
+        <div class="tip-title">프롬프트 튜닝</div>
+        <div class="tip-desc">실제 회사 .cs 파일 샘플을 붙여넣고 "이 코드로 테스트해줘" 방식으로 프롬프트 반복 개선</div>
+        <span class="tip-cmd">Ctrl+L → Chat</span>
+      </div>
+      <div class="tip">
+        <div class="tip-step">STEP 04 · 통합</div>
+        <div class="tip-title">Pipeline 전체 연결</div>
+        <div class="tip-desc">Composer(Ctrl+I)로 모든 모듈 파일을 @참조 후 pipeline.py 한 번에 생성 요청</div>
+        <span class="tip-cmd">Ctrl+I → Composer</span>
+      </div>
+      <div class="tip">
+        <div class="tip-step">STEP 05 · 디버깅</div>
+        <div class="tip-title">에러 즉시 해결</div>
+        <div class="tip-desc">에러 메시지 전체를 Chat에 붙여넣으면 Cursor가 원인 파악 후 자동 수정 제안</div>
+        <span class="tip-cmd">Ctrl+L → 에러 붙여넣기</span>
+      </div>
+      <div class="tip">
+        <div class="tip-step">STEP 06 · 테스트</div>
+        <div class="tip-title">pytest 자동 생성</div>
+        <div class="tip-desc"><code style="font-family:JetBrains Mono;font-size:10px;background:var(--bg4);padding:1px 4px;border-radius:3px;">@csharp_parser.py pytest 만들어줘</code> — 실제 .cs 샘플 파일 기반 테스트 생성</div>
+        <span class="tip-cmd">Ctrl+L → @파일명</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

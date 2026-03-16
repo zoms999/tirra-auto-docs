@@ -1,0 +1,45 @@
+# Python 관련
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# 환경 변수
+.env
+.env.local
+
+# Git
+.git/
+.gitignore
+
+# 레포지토리
+.repos/
+
+# 문서 (배포 불필요)
+docs/
+projectmd/
+
+# 데이터베이스
+*.db
+*.sqlite
+*.sqlite3
+
+# 로그
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 기타
+.DS_Store
+Thumbs.db

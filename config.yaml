@@ -1,0 +1,17 @@
+app:
+  name: "Tirra Auto-Docs MVP"
+  version: "0.1.0"
+  output_dir: "./docs"
+
+git:
+  repo_url: ""
+  clone_dir: "./.repos"
+
+parser:
+  chunk_size: 1500
+  overlap: 100
+
+ai:
+  model: "gemini-1.5-pro"
+  temperature: 0.1
+  timeout: 60
