@@ -1012,7 +1012,302 @@ CREATE INDEX IF NOT EXISTS code_chunks_embedding_hnsw_idx
 
 ---
 
-# 16. 향후 로드맵 및 결론
+# 16. RAG 고도화 전략 (Phase 3 메커니즘)
+
+현재 구현된 벡터 검색(pgvector + 코사인 유사도) 기반 RAG를 4단계로 고도화하는 전략입니다.
+
+---
+
+## 16-1. 하이브리드 검색 — BM25 + 벡터 (최우선)
+
+### 왜 필요한가
+
+현재 시스템은 **벡터 검색만** 사용합니다. 벡터 검색은 "로그인 처리 로직이 어디야?" 같은 의미 기반 질의에 강하지만, `btnLogin_Click`처럼 **정확한 식별자 이름**으로 검색할 때는 관련 없는 결과가 섞입니다.
+
+BM25는 AI 없이 **단어 빈도와 희소성**만으로 점수를 계산하는 수식 기반 검색입니다. 정확한 클래스명·메서드명에 강합니다.
+
+| 검색 방식 | 강점 | 약점 |
+|-----------|------|------|
+| 벡터 (현재) | "저장 로직" → `SaveData()` 의미 연결 | `btnLogin_Click` 정확 검색 약함 |
+| BM25 (추가) | `FormLogin`, `btnSave_Click` 정확 검색 | "인증" ≠ "Auth" 동의어 모름 |
+| **하이브리드** | **양쪽 모두 커버** | 구현 복잡도 증가 |
+
+### 메커니즘: RRF (Reciprocal Rank Fusion)
+
+두 검색 결과를 단순 점수 합산하면 스케일이 달라서 왜곡됩니다. **RRF**는 점수 대신 **순위**를 기반으로 결합하여 안정적입니다.
+
+```
+RRF_score(d) = Σ 1 / (k + rank_i(d))
+  k = 60  (표준값, 상위 순위 중요도 완충)
+  rank_i = 각 검색 방식에서의 순위
+```
+
+예시: 문서 A가 벡터 검색 1위, BM25 3위일 때
+```
+RRF = 1/(60+1) + 1/(60+3) = 0.0164 + 0.0159 = 0.0323
+```
+
+### 구현: PostgreSQL Full-Text Search 추가
+
+BM25는 외부 라이브러리 없이 **PostgreSQL tsvector**로 구현 가능합니다. 기존 `code_chunks` 테이블에 인덱스만 추가하면 됩니다.
+
+```sql
+-- 1. GIN 인덱스 추가 (setup_database.sql에 추가)
+CREATE INDEX idx_code_chunks_fts
+ON code_chunks
+USING GIN(
+  to_tsvector('english',
+    source_code || ' ' || COALESCE(ai_summary, '') ||
+    ' ' || COALESCE(method_name, '') ||
+    ' ' || COALESCE(class_name, '')
+  )
+);
+```
+
+```python
+# src/vector_store/retriever.py 수정
+
+async def hybrid_search(self, query: str, top_k: int = 8) -> list:
+    """BM25 + 벡터 검색 결과를 RRF로 결합"""
+
+    # 1. 벡터 검색 (기존 로직)
+    vector_results = await self.vector_search(query, top_k=top_k * 2)
+
+    # 2. BM25 키워드 검색 (신규)
+    keyword_results = await self.keyword_search(query, top_k=top_k * 2)
+
+    # 3. RRF 결합
+    return self._reciprocal_rank_fusion(
+        vector_results, keyword_results, k=60
+    )[:top_k]
+
+async def keyword_search(self, query: str, top_k: int) -> list:
+    sql = """
+    SELECT *,
+      ts_rank(
+        to_tsvector('english',
+          source_code || ' ' || COALESCE(ai_summary, '') ||
+          ' ' || COALESCE(method_name, '') ||
+          ' ' || COALESCE(class_name, '')
+        ),
+        plainto_tsquery('english', $1)
+      ) AS bm25_score
+    FROM code_chunks
+    WHERE to_tsvector('english',
+        source_code || ' ' || COALESCE(ai_summary, '') ||
+        ' ' || COALESCE(method_name, '') ||
+        ' ' || COALESCE(class_name, '')
+      ) @@ plainto_tsquery('english', $1)
+    ORDER BY bm25_score DESC
+    LIMIT $2
+    """
+    return await self.db.fetch(sql, query, top_k)
+
+def _reciprocal_rank_fusion(self, list_a, list_b, k=60) -> list:
+    scores = {}
+    for rank, doc in enumerate(list_a):
+        doc_id = doc['id']
+        scores[doc_id] = scores.get(doc_id, {'doc': doc, 'score': 0})
+        scores[doc_id]['score'] += 1 / (k + rank + 1)
+    for rank, doc in enumerate(list_b):
+        doc_id = doc['id']
+        scores[doc_id] = scores.get(doc_id, {'doc': doc, 'score': 0})
+        scores[doc_id]['score'] += 1 / (k + rank + 1)
+    return [v['doc'] for v in sorted(
+        scores.values(), key=lambda x: x['score'], reverse=True
+    )]
+```
+
+---
+
+## 16-2. Parent-Child 계층 청킹
+
+### 왜 필요한가
+
+현재 `method` 단위로 검색하면 해당 메서드 코드만 LLM에 전달됩니다. 그러나 메서드 하나만으로는 **클래스 전체 맥락**(멤버 변수, 생성자, 다른 메서드와의 관계)이 빠져 답변 품질이 떨어집니다.
+
+### 메커니즘
+
+검색(Retrieval)은 **정밀한 method 단위**로 하되, LLM에 전달하는 컨텍스트는 **상위 class 전체**를 함께 포함합니다.
+
+```
+검색 단위 (child)          LLM 컨텍스트 (parent 포함)
+─────────────────          ──────────────────────────
+method: btnSave_Click  →   class: FormMain (전체)
+                           + method: btnSave_Click (강조)
+```
+
+```python
+# src/vector_store/retriever.py 수정
+
+async def retrieve_with_parent(self, query: str, top_k: int = 5) -> dict:
+    # 1. method/event_handler 단위로 정밀 검색
+    child_results = await self.hybrid_search(query, top_k=top_k)
+
+    # 2. 해당 메서드가 속한 class 청크 조회
+    class_names = {r['class_name'] for r in child_results if r['class_name']}
+    parent_chunks = await self._get_class_chunks(class_names)
+
+    return {
+        'primary': child_results,    # 직접 관련 메서드
+        'context': parent_chunks,    # 소속 클래스 전체
+    }
+
+async def _get_class_chunks(self, class_names: set) -> list:
+    sql = """
+    SELECT * FROM code_chunks
+    WHERE class_name = ANY($1::text[])
+      AND chunk_type = 'class'
+    """
+    return await self.db.fetch(sql, list(class_names))
+```
+
+---
+
+## 16-3. 쿼리 확장 — HyDE (Hypothetical Document Embedding)
+
+### 왜 필요한가
+
+개발자가 "저장 버튼 누르면 DB에 어떻게 들어가?"라고 물으면, 이 문장 자체의 임베딩은 실제 C# 코드 임베딩과 **벡터 공간 거리가 멉니다**. 자연어 질의와 코드 사이의 임베딩 격차(domain gap)가 존재하기 때문입니다.
+
+### 메커니즘
+
+먼저 **가상의 C# 코드 조각을 생성**한 뒤, 그 코드를 임베딩해서 검색합니다. 실제 코드와 같은 임베딩 공간에서 검색하므로 적중률이 올라갑니다.
+
+```
+사용자 질의 (자연어)
+      ↓
+Gemini로 가상 C# 코드 생성 (실제 존재 X, 예시용)
+      ↓
+가상 코드 임베딩 → 벡터 검색
+      ↓
+원본 질의 임베딩 → 벡터 검색
+      ↓
+두 결과 RRF 결합 → 최종 컨텍스트
+```
+
+```python
+# src/vector_store/retriever.py 수정
+
+async def query_with_hyde(self, user_query: str) -> list:
+    # 1. 가상 C# 코드 생성
+    hyde_prompt = f"""
+다음 질문에 답하는 WinForms C# 코드 조각을 작성하세요.
+실제 코드가 아닌 예시입니다. 메서드 시그니처와 핵심 로직만 작성하세요.
+
+질문: {user_query}
+
+C# 코드:
+"""
+    hypothetical_code = await self.gemini.generate_short(hyde_prompt)
+
+    # 2. 원본 질의 + 가상 코드 각각 검색
+    results_original = await self.hybrid_search(user_query, top_k=8)
+    results_hyde = await self.hybrid_search(hypothetical_code, top_k=8)
+
+    # 3. 두 결과 RRF 결합
+    return self._reciprocal_rank_fusion(results_original, results_hyde)[:8]
+```
+
+---
+
+## 16-4. Re-Ranking — Cross-Encoder 2차 필터
+
+### 왜 필요한가
+
+1~3단계에서 Top-8~16개 후보를 가져오더라도, LLM에 모두 전달하면 **컨텍스트가 길어져 노이즈**가 증가합니다. 2차 필터로 실제 관련성 높은 Top-4~5개만 추려서 LLM 정밀도를 높입니다.
+
+### Bi-Encoder vs Cross-Encoder
+
+| 방식 | 특징 | 사용 위치 |
+|------|------|-----------|
+| Bi-Encoder (임베딩) | 빠름, 대량 처리 가능 | 1차 검색 (현재) |
+| Cross-Encoder | 느리지만 정밀, 질의+문서 동시 처리 | 2차 Re-Rank (추가) |
+
+Cross-Encoder는 질의와 문서를 **쌍으로 입력**받아 관련성 점수를 직접 계산합니다. 벡터 거리보다 정확하지만 속도가 느리므로 소수 후보에만 적용합니다.
+
+```python
+# pip install sentence-transformers
+from sentence_transformers import CrossEncoder
+
+class Reranker:
+    def __init__(self):
+        self.model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
+
+    def rerank(self, query: str, candidates: list, top_k: int = 5) -> list:
+        # 질의 + 코드 쌍으로 관련성 점수 계산
+        pairs = [
+            (query, c['source_code'][:512] + ' ' + (c['ai_summary'] or ''))
+            for c in candidates
+        ]
+        scores = self.model.predict(pairs)
+
+        # WinForms 특화 메타데이터 가중치 적용
+        for i, chunk in enumerate(candidates):
+            if chunk.get('is_event_handler'):
+                scores[i] *= 1.15   # 이벤트 핸들러 우선
+            if chunk.get('is_winforms_form'):
+                scores[i] *= 1.10   # Form 클래스 우선
+
+        ranked = sorted(zip(scores, candidates), reverse=True)
+        return [c for _, c in ranked[:top_k]]
+```
+
+---
+
+## 16-5. 고도화 파이프라인 전체 흐름
+
+4단계를 통합한 최종 검색 파이프라인입니다.
+
+```
+사용자 질의
+    │
+    ▼
+┌─────────────────────────────────────────────┐
+│  쿼리 확장 (HyDE)                             │
+│  Gemini로 가상 C# 코드 생성                    │
+└─────────────────────────────────────────────┘
+    │ 원본 질의 + 가상 코드 (2개)
+    ▼
+┌─────────────────────────────────────────────┐
+│  하이브리드 검색                               │
+│  벡터 검색 (pgvector) + BM25 (tsvector)      │
+│  → RRF 결합 → Top-16 후보                    │
+└─────────────────────────────────────────────┘
+    │ Top-16 후보
+    ▼
+┌─────────────────────────────────────────────┐
+│  Re-Ranking (Cross-Encoder)                 │
+│  질의 + 각 후보 쌍 관련성 정밀 계산            │
+│  WinForms 메타데이터 가중치 적용              │
+│  → Top-5 최종 선택                           │
+└─────────────────────────────────────────────┘
+    │ Top-5 + Parent Context
+    ▼
+┌─────────────────────────────────────────────┐
+│  Parent-Child 컨텍스트 조합                   │
+│  method 청크 + 소속 class 청크 병합           │
+│  최대 12,000자 컨텍스트 구성                  │
+└─────────────────────────────────────────────┘
+    │
+    ▼
+ Gemini 답변 생성 (gemini-2.5-flash)
+```
+
+---
+
+## 16-6. 고도화 적용 우선순위
+
+| 순서 | 전략 | 난이도 | 기대 효과 | 비고 |
+|------|------|--------|-----------|------|
+| 1 | 하이브리드 검색 (BM25 + 벡터) | 중 | 클래스명·메서드명 검색 정확도 대폭 향상 | PostgreSQL만으로 구현 가능 |
+| 2 | Parent-Child 청킹 | 중 | LLM 컨텍스트 품질 향상 | DB 구조 변경 없음 |
+| 3 | HyDE 쿼리 확장 | 낮 | 자연어→코드 도메인 갭 해소 | Gemini API 추가 호출 |
+| 4 | Re-Ranking | 낮 | 컨텍스트 정밀도 향상 | sentence-transformers 추가 |
+
+---
+
+# 17. 향후 로드맵 및 결론
 
 ### 핵심 가치 (Core Value)
 
